@@ -1,0 +1,104 @@
+Create Model Class
+using System.ComponentModel.DataAnnotations;
+namespace CodeFirstDemo.Models
+{
+public class Student
+{
+[Key]
+public int Id { get; set; }
+public string Name { get; set; }
+public int Age { get; set; }
+public string Course { get; set; }
+}
+}
+Create DbContext
+Create ApplicationDbContext.cs
+using Microsoft.EntityFrameworkCore;
+namespace CodeFirstDemo.Models
+{
+public class ApplicationDbContext : DbContext
+{
+public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+: base(options)
+{
+}
+public DbSet<Student> Students { get; set; }
+}
+} Add Connection String
+Open appsettings.json
+"ConnectionStrings": {
+"DefaultConnection": "Server=.;Database=StudentDBCodeFirst;Trusted_Connection=True;TrustServerCertificate=True"
+} Register DbContext
+Open Program.cs
+using Microsoft.EntityFrameworkCore;
+using CodeFirstDemo.Models;
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddControllers();
+var app = builder.Build();
+app.MapControllers();
+app.Run();
+Install Required Packages
+Microsoft.EntityFrameworkCore.SqlServer
+Microsoft.EntityFrameworkCore.Tools
+Microsoft.EntityFrameworkCore.Design
+Create Migration Update Database
+Add-Migration InitialCreate
+Update-Database
+Create API Controller
+using Microsoft.AspNetCore.Mvc;
+using CodeFirstAPI.Data;
+using CodeFirstAPI.Models;
+namespace CodeFirstAPI.Controllers
+{
+[Route("api/[controller]")]
+[ApiController]
+public class StudentsController : ControllerBase
+{
+private readonly ApplicationDbContext _context;
+public StudentsController(ApplicationDbContext context)
+{
+_context = context;
+}
+[HttpGet]
+public IActionResult GetStudents()
+{
+return Ok(_context.Students.ToList());
+}
+[HttpGet("{id}")]
+public IActionResult GetStudent(int id)
+{
+var student = _context.Students.Find(id);
+if (student == null) return NotFound();
+return Ok(student);
+}
+[HttpPost]
+public IActionResult AddStudent(Student student)
+{
+_context.Students.Add(student);
+_context.SaveChanges();
+return Ok(student);
+}
+[HttpPut("{id}")]
+public IActionResult UpdateStudent(int id, Student student)
+{
+var data = _context.Students.Find(id);
+if (data == null) return NotFound();
+data.Name = student.Name;
+data.Age = student.Age;
+data.Course = student.Course;
+_context.SaveChanges();
+return Ok(data);
+}
+[HttpDelete("{id}")]
+public IActionResult DeleteStudent(int id)
+{
+var student = _context.Students.Find(id);
+if (student == null) return NotFound();
+_context.Students.Remove(student);
+_context.SaveChanges();
+return Ok();
+}
+}
+}
